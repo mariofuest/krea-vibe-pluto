@@ -35,6 +35,10 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Unrest: from turn 90, every 35 turns an awake wanderer spawns (goblin → ghost → orcs). Punishes slow play and resting.
 - One stat point ≈ 10 percentage points win rate; price abilities against that.
 
+## Pet wolf (ability "wolf", 28.11.2026)
+- Costs 3 points. It follows the hero, bites awake monsters, and monsters standing next to it attack it. It comes back 30 turns after being knocked out and grows with the hero's level. Values are in `Game.WOLF` in `js/data.js`; it's drawn as pixel art in `js/render.js`.
+- First test (40 dungeons): slightly weaker than spending the 3 points on stats. Balancing is still open.
+
 ## Currently working on
 -
 

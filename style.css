@@ -139,6 +139,8 @@ canvas { display: block; width: 800px; height: auto; max-width: 100%; background
 #log li.kill, #log li.level { color: var(--ember); }
 #log li.item, #log li.potion, #log li.phoenix { color: #9de08c; }
 #log li.unrest { color: var(--gem); }
+#log li.wolf { color: #8fc9f0; }
+#log li.wolfhurt { color: #ffb86b; }
 #log li.win { color: var(--moss); font-weight: 700; }
 #back { border: 0; background: none; color: var(--sand); text-decoration: underline; text-align: left; padding: 0; }
 

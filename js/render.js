@@ -11,6 +11,35 @@ Game.SPRITES = {
   potion: 115, gold: 89, sword: 104, armor: 102,
 };
 
+// Der Wolf ist nicht im Tilesheet, darum hier als kleines Pixelbild (16 × 16) gezeichnet.
+Game.WOLF_PIXELS = [
+  "................",
+  "................",
+  "...........K.K..",
+  "..........KGKGK.",
+  "..........KGGGGK",
+  "K.........KGGEGK",
+  "GK.......KGGGLLN",
+  ".GK.KKKKKGGGLLK.",
+  "..KKGGGGGGGGLK..",
+  "...KGGGGGGGGGK..",
+  "...KGLLLLLLGGK..",
+  "...KGKKKKKKGK...",
+  "...KGK....KGK...",
+  "...KGK....KGK...",
+  "...KK.....KK....",
+  "................",
+];
+Game.wolfSprite = function () {
+  if (Game._wolfCanvas) return Game._wolfCanvas;
+  var c = document.createElement("canvas"); c.width = c.height = 16;
+  var g = c.getContext("2d"), col = { K: "#24222e", G: "#8a8f9c", L: "#d3d6de", E: "#ffd166", N: "#000000" };
+  Game.WOLF_PIXELS.forEach(function (row, y) {
+    for (var x = 0; x < row.length; x++) if (col[row[x]]) { g.fillStyle = col[row[x]]; g.fillRect(x, y, 1, 1); }
+  });
+  return (Game._wolfCanvas = c);
+};
+
 Game.render = function (ctx, dungeon, sim, frame, since) {
   var S = Game.TILE, W = dungeon.w, H = dungeon.h, SP = Game.SPRITES;
   var hero = frame.hero, turn = frame.turn;
@@ -85,6 +114,13 @@ Game.render = function (ctx, dungeon, sim, frame, since) {
     if (m.hp < m.maxHp) bar(m.x * S + 1, m.y * S - (boss ? 9 : 3), S - 2, m.hp / m.maxHp, "#e74c3c");
   });
 
+  // Wolf (Haustier)
+  var wolf = frame.wolf;
+  if (wolf && !wolf.down) {
+    ctx.drawImage(Game.wolfSprite(), wolf.x * S, wolf.y * S, S, S);
+    bar(wolf.x * S + 1, wolf.y * S - 3, S - 2, wolf.hp / wolf.maxHp, "#5dade2");
+  }
+
   // Held
   if (hero.hp > 0) spr(SP.hero, hero.x, hero.y);
   else {
@@ -107,7 +143,7 @@ Game.render = function (ctx, dungeon, sim, frame, since) {
     }
     if (e.amount) {
       var heal = e.kind === "potion" || e.kind === "phoenix";
-      ctx.fillStyle = heal ? "#7dff9b" : e.target === "hero" ? "#ff6b6b" : "#ffffff";
+      ctx.fillStyle = heal ? "#7dff9b" : e.target === "hero" ? "#ff6b6b" : e.target === "wolf" ? "#ffb86b" : "#ffffff";
       ctx.strokeStyle = "#000"; ctx.lineWidth = 2;
       ctx.font = "bold 10px system-ui, sans-serif"; ctx.textAlign = "center";
       var txt = (heal ? "+" : "−") + e.amount, tx = cx + (i % 2 ? 5 : -5), ty = cy - 9 - age * 10;

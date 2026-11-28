@@ -175,8 +175,9 @@ Game.ui = (function () {
     $("hp").style.width = Math.max(0, 100 * h.hp / h.maxHp) + "%";
     $("hptext").textContent = h.hp + " / " + h.maxHp;
     $("herostats").innerHTML = "";
-    [["Stufe", h.lvl], ["Angriff", h.atk], ["Rüstung", h.def], ["Tränke", h.potions], ["Gold", h.gold], ["Siege", h.kills]]
-      .forEach(function (p) { var d = document.createElement("div"); d.innerHTML = "<span></span><b></b>"; d.firstChild.textContent = p[0]; d.lastChild.textContent = p[1]; $("herostats").appendChild(d); });
+    var stats = [["Stufe", h.lvl], ["Angriff", h.atk], ["Rüstung", h.def], ["Tränke", h.potions], ["Gold", h.gold], ["Siege", h.kills]];
+    if (f.wolf) stats.push(["Wolf", f.wolf.down ? "erholt sich" : f.wolf.hp + " / " + f.wolf.maxHp]);
+    stats.forEach(function (p) { var d = document.createElement("div"); d.innerHTML = "<span></span><b></b>"; d.firstChild.textContent = p[0]; d.lastChild.textContent = p[1]; $("herostats").appendChild(d); });
     // Logbuch: die letzten Ereignisse bis zu diesem Zug, neueste oben
     var lines = [];
     for (var k = idx; k >= 0 && lines.length < 14; k--) {

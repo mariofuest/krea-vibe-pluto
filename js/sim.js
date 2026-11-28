@@ -29,6 +29,8 @@ Game.simulate = function (dungeon, build, opts) {
     var t = Game.MONSTERS[m.type];
     return { id: m.id, type: m.type, x: m.x, y: m.y, hp: t.hp, maxHp: t.hp, atk: t.atk, def: t.def, awake: false, poison: 0 };
   });
+  // Haustier-Wolf: läuft mit, beißt wache Monster, zieht Angriffe auf sich
+  var wolf = has.wolf ? { x: hero.x, y: hero.y, hp: 0, maxHp: 0, atk: 0, down: 0 } : null;
   var items = dungeon.items.map(function (i) { return { id: i.id, type: i.type, x: i.x, y: i.y, taken: false }; });
   var seen = new Int32Array(W * H).fill(-1);
   var frames = [];
@@ -47,6 +49,24 @@ Game.simulate = function (dungeon, build, opts) {
   function moveMonster(m, x, y) { occ[m.y * W + m.x] = -1; m.x = x; m.y = y; occ[y * W + x] = m.idx; }
   function ev(kind, text, extra) { var e = { kind: kind, text: text }; for (var k in extra || {}) e[k] = extra[k]; events.push(e); }
   var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function wolfUp() { return wolf && wolf.hp > 0; }
+  function wolfAt(x, y) { return wolfUp() && wolf.x === x && wolf.y === y; }
+  function wolfStats() {
+    wolf.maxHp = Game.WOLF.hp + Game.WOLF.hpPerLvl * (hero.lvl - 1);
+    wolf.atk = Game.WOLF.atk + Math.floor((hero.lvl - 1) / 2);
+  }
+  // Wolf auf ein freies Feld neben den Helden setzen (heal: mit vollem Leben)
+  function placeWolf(heal) {
+    for (var k = 0; k < 4; k++) {
+      var nx = hero.x + DIRS[k][0], ny = hero.y + DIRS[k][1];
+      if (floor(nx, ny) && !monsterAt(nx, ny)) {
+        wolf.x = nx; wolf.y = ny;
+        if (heal) { wolfStats(); wolf.hp = wolf.maxHp; }
+        return true;
+      }
+    }
+    return false;
+  }
 
   // Dijkstra vom Helden aus (mit Binär-Heap); cost(x,y) liefert Zusatzkosten pro Feld
   var heapD = new Float64Array(W * H * 4), heapI = new Int32Array(W * H * 4);
@@ -103,6 +123,7 @@ Game.simulate = function (dungeon, build, opts) {
       hero: { x: hero.x, y: hero.y, hp: hero.hp, maxHp: hero.maxHp, atk: hero.atk, def: hero.def, lvl: hero.lvl,
               xp: hero.xp, potions: hero.potions, gold: hero.gold, kills: hero.kills, fireCd: hero.fireCd, sight: sight },
       monsters: alive().map(function (m) { return { id: m.id, type: m.type, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, awake: m.awake }; }),
+      wolf: wolf ? { x: wolf.x, y: wolf.y, hp: wolf.hp, maxHp: wolf.maxHp, down: wolf.hp <= 0 } : null,
       items: items.filter(function (i) { return !i.taken; }).map(function (i) { return i.id; }),
       events: events,
     });
@@ -133,6 +154,7 @@ Game.simulate = function (dungeon, build, opts) {
         hero.xp -= Game.XP_PER_LEVEL * hero.lvl;
         hero.lvl++; hero.maxHp += 6; hero.hp += 6; hero.atk += 1;
         ev("level", "Stufe " + hero.lvl + "! +6 Leben, +1 Angriff", { x: hero.x, y: hero.y });
+        if (wolfUp()) { wolfStats(); wolf.hp = Math.min(wolf.maxHp, wolf.hp + Game.WOLF.hpPerLvl); }
       }
     }
   }
@@ -249,6 +271,7 @@ Game.simulate = function (dungeon, build, opts) {
     if (!step) return;
     var blocker = monsterAt(step.x, step.y);
     if (blocker) { heroAttack(blocker); return; }
+    if (wolfAt(step.x, step.y)) { wolf.x = hero.x; wolf.y = hero.y; } // mit dem Wolf Platz tauschen
     hero.x = step.x; hero.y = step.y;
     pickUp();
   }
@@ -262,7 +285,7 @@ Game.simulate = function (dungeon, build, opts) {
     var spots = [];
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
       if (T[y][x] === 0 && occ[y * W + x] < 0 && Math.max(Math.abs(x - hero.x), Math.abs(y - hero.y)) >= 8 &&
-          !(x === dungeon.exit.x && y === dungeon.exit.y)) spots.push([x, y]);
+          !(x === dungeon.exit.x && y === dungeon.exit.y) && !wolfAt(x, y)) spots.push([x, y]);
     if (!spots.length) return;
     var s = spots[Math.floor(spawnRnd() * spots.length)], t = Game.MONSTERS[type];
     var m = { id: monsters.length, idx: monsters.length, type: type, x: s[0], y: s[1], hp: t.hp, maxHp: t.hp, atk: t.atk, def: t.def, awake: true, poison: 0 };
@@ -305,12 +328,22 @@ Game.simulate = function (dungeon, build, opts) {
         } else if (hero.hp <= 0) { hero.hp = 0; result = { won: false, turn: turn, killer: t.name }; ev("death", "Getötet von: " + t.name, { x: hero.x, y: hero.y }); }
         return;
       }
+      if (wolfUp() && manh(m, wolf) === 1) { // steht nur neben dem Wolf: greift den Wolf an
+        var wd = Math.max(1, m.atk + Math.floor(rnd() * 3) - 1);
+        wolf.hp -= wd;
+        ev("wolfhurt", t.name + " trifft den Wolf: " + wd + " Schaden", { x: wolf.x, y: wolf.y, amount: wd, target: "wolf" });
+        if (wolf.hp <= 0) {
+          wolf.hp = 0; wolf.down = Game.WOLF.back;
+          ev("wolf", "Der Wolf ist verletzt und zieht sich zurück. In " + Game.WOLF.back + " Zügen ist er wieder da.", { x: wolf.x, y: wolf.y });
+        }
+        return;
+      }
       if (t.boss) return; // der Wächter verlässt seinen Posten nicht
       if (!heroMap) heroMap = distances(hero.x, hero.y, null);
       var best = null, bd = heroMap.dist[m.y * W + m.x];
       DIRS.forEach(function (d) {
         var nx = m.x + d[0], ny = m.y + d[1];
-        if (!floor(nx, ny) || monsterAt(nx, ny) || (nx === hero.x && ny === hero.y)) return;
+        if (!floor(nx, ny) || monsterAt(nx, ny) || (nx === hero.x && ny === hero.y) || wolfAt(nx, ny)) return;
         var nd = heroMap.dist[ny * W + nx];
         if (nd < bd) { bd = nd; best = { x: nx, y: ny }; }
       });
@@ -318,6 +351,44 @@ Game.simulate = function (dungeon, build, opts) {
     });
   }
 
+  // Zug des Wolfs: beißen, sonst zum nächsten wachen Monster nahe beim Helden laufen, sonst dem Helden folgen
+  function wolfTurn() {
+    if (!wolf) return;
+    if (wolf.hp <= 0) {
+      if (wolf.down > 0) wolf.down--;
+      if (wolf.down === 0 && placeWolf(true)) ev("wolf", "Der Wolf ist zurück an deiner Seite!", { x: wolf.x, y: wolf.y });
+      return;
+    }
+    var adj = alive().filter(function (m) { return m.awake && manh(m, wolf) === 1; });
+    if (adj.length) {
+      adj.sort(function (a, b) { return a.hp - b.hp || a.id - b.id; });
+      var m = adj[0];
+      hurtMonster(m, Math.max(1, wolf.atk + Math.floor(rnd() * 3) - 1 - m.def), "Wolf beißt");
+      return;
+    }
+    if (turn % 2 === 0 && wolf.hp < wolf.maxHp) wolf.hp++; // erholt sich langsam, wenn er nicht kämpft
+    if (manh(wolf, hero) > 12) { placeWolf(false); return; } // abgehängt: holt auf
+    var prey = alive().filter(function (m) { return m.awake && cheb(m, hero) <= 3; });
+    prey.sort(function (a, b) { return manh(a, wolf) - manh(b, wolf) || a.id - b.id; });
+    var target = prey[0] || hero;
+    if (target === hero && manh(wolf, hero) <= 2) return;
+    var map = distances(target.x, target.y, null);
+    var steps = cheb(wolf, hero) > 4 ? 2 : 1; // Wölfe sind schnell
+    for (var s = 0; s < steps; s++) {
+      var best = null, bd = map.dist[wolf.y * W + wolf.x];
+      DIRS.forEach(function (d) {
+        var nx = wolf.x + d[0], ny = wolf.y + d[1];
+        if (!floor(nx, ny) || monsterAt(nx, ny) || (nx === hero.x && ny === hero.y)) return;
+        var nd = map.dist[ny * W + nx];
+        if (nd < bd) { bd = nd; best = { x: nx, y: ny }; }
+      });
+      if (!best) break;
+      wolf.x = best.x; wolf.y = best.y;
+      if (manh(wolf, target) <= 1) break;
+    }
+  }
+
+  if (wolf && placeWolf(true)) ev("wolf", "Ein Wolf begleitet dich.", { x: wolf.x, y: wolf.y });
   reveal();
   ev("start", "Der Held betritt den Dungeon.", { x: hero.x, y: hero.y });
   snapshot();
@@ -330,6 +401,7 @@ Game.simulate = function (dungeon, build, opts) {
       result = { won: true, turn: turn };
       ev("win", "Ausgang erreicht! Dungeon geschafft!", { x: hero.x, y: hero.y });
     } else {
+      wolfTurn();
       unrest();
       monstersTurn();
     }
