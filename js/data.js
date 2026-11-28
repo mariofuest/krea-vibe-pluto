@@ -26,11 +26,11 @@ Game.ABILITIES = [
   { id: "torch", name: "Fackel", cost: 1, icon: "🕯️", desc: "Leuchtet 9 statt 6 Felder weit und brennt: +1 Schaden pro Schlag, ignoriert Rüstung. Geister und Ratten fürchten das Licht (halber Schaden)." },
   { id: "phoenix", name: "Phönixfeder", cost: 2, icon: "🪶", desc: "Einmal pro Lauf: Statt zu sterben, mit halber Lebensenergie weitermachen." },
   { id: "stealth", name: "Schleichen", cost: 1, icon: "🐾", desc: "Schlafende Monster wachen nicht auf, wenn du vorbeischleichst. Hinterhalt: Der erste Schlag gegen einen Schläfer richtet dreifachen Schaden an. Die Unruhe setzt 60 Züge später ein." },
-  { id: "wolf", name: "Wolf", cost: 3, icon: "🐺", desc: "Ein treuer Wolf begleitet dich: 20 Leben, beißt wache Monster (4 Schaden) und lenkt Angreifer ab. Wächst mit deiner Stufe. Fällt er, kommt er nach 30 Zügen zurück." },
+  { id: "wolf", name: "Wolf", cost: 2, icon: "🐺", desc: "Ein treuer Wolf begleitet dich: 26 Leben, beißt wache Monster (6 Schaden) und lenkt Angreifer ab. Wächst mit deiner Stufe. Fällt er, kommt er nach 25 Zügen zurück." },
 ];
 
 // Haustier-Wolf (Fähigkeit "wolf"): Grundwerte, pro Heldenstufe +hpPerLvl Leben, alle 2 Stufen +1 Angriff
-Game.WOLF = { hp: 20, hpPerLvl: 5, atk: 4, back: 30 };
+Game.WOLF = { hp: 26, hpPerLvl: 6, atk: 6, back: 25 };
 
 // Taktik: wie der Held sich verhält (kostet nichts)
 Game.TACTICS = [

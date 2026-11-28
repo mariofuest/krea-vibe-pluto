@@ -36,8 +36,8 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - One stat point ≈ 10 percentage points win rate; price abilities against that.
 
 ## Pet wolf (ability "wolf", 28.11.2026)
-- Costs 3 points. It follows the hero, bites awake monsters, and monsters standing next to it attack it. It comes back 30 turns after being knocked out and grows with the hero's level. Values are in `Game.WOLF` in `js/data.js`; it's drawn as pixel art in `js/render.js`.
-- First test (40 dungeons): slightly weaker than spending the 3 points on stats. Balancing is still open.
+- Costs 2 points (26 life, 6 attack). It follows the hero, bites awake monsters, and monsters standing next to it attack it. It comes back 25 turns after being knocked out and grows with the hero's level. Values are in `Game.WOLF` in `js/data.js`; it's drawn as pixel art in `js/render.js`.
+- Balance (headless Chrome, 6 builds × 30 dungeons): the first version (20 life, 4 attack) was only worth about 1 stat point. The current values roughly match or slightly beat 2 stat points; a version with 40 life and 9 attack was clearly too strong. Not yet checked with `tools/arena.js`, because Node isn't installed on this computer.
 
 ## Currently working on
 -
